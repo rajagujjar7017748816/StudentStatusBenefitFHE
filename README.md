@@ -1,352 +1,414 @@
-# Encrypted Player Registry · Zama FHEVM
+# Student Status Check · Zama FHEVM
 
-A minimal demo dApp that showcases how to build a privacy‑preserving player registry on top of the **Zama FHEVM**.
+> Private student-status verification: activate a benefit or discount without ever revealing which university you attend.
 
-Each player registers with:
+This project demonstrates how to perform **encrypted eligibility checks** on Ethereum using **Zama's fhEVM**. A university or platform operator publishes an **encrypted whitelist of allowed university codes**, and students submit their **own university code in encrypted form**. The smart contract evaluates eligibility entirely on encrypted data and exposes **only a single public boolean flag**:
 
-* a **public name** stored in plaintext (for leaderboards / UX), and
-* a **fully homomorphic encrypted age** stored as an `euint8` in the smart contract.
+* `true` → this address is recognized as a student
+* `false` → not in the current whitelist
 
-The age is never revealed on-chain in clear form. The player can decrypt their own age off‑chain using the **Relayer SDK 0.2.0** and an EIP‑712 signature.
+The university identifier itself is never revealed on‑chain, and the contract cannot infer which institution a user belongs to.
 
----
-
-## Tech stack
-
-* **Smart contract**: Solidity `^0.8.24`
-
-  * `@fhevm/solidity` (Zama FHE library)
-  * `SepoliaConfig` from Zama FHEVM config
-* **Frontend**: single‑page HTML app
-
-  * `@zama-fhe/relayer-sdk` **0.2.0** (browser build)
-  * `ethers` **v6** (ESM, `BrowserProvider`, `Contract`)
-* **Network**: Sepolia FHEVM (testnet)
-* **Tooling**: Hardhat + hardhat‑deploy (backend), static web server (frontend)
-
-Frontend entry point lives at:
-
-```text
-frontend/public/index.html
-```
+Built for the **Zama Developer Program**, inspired by previous winners like privacy‑preserving games, lending protocols, ratings platforms, and payroll systems — but focused purely on **binary eligibility** instead of amounts, scores, or balances.
 
 ---
 
-## Main idea
+## 1. Concept & Motivation
 
-The dApp demonstrates a simple pattern for Zama FHEVM:
+Many web2 platforms offer student perks (discounts, higher quotas, free plans), but the verification flow usually leaks sensitive details:
 
-1. The user encrypts sensitive data (age) **in the browser** using the Relayer SDK.
-2. The encrypted value is sent to the smart contract as an `externalEuint8` handle + `proof`.
-3. The contract converts this into an `euint8` and stores it in state.
-4. The user can later:
+* the exact university name
+* email domain or student ID
+* sometimes full documents or screenshots
 
-   * Inspect the **encrypted age handle** on-chain, and
-   * Use **userDecrypt** with an EIP‑712 signature to recover their age off‑chain.
+On blockchains this is even worse: any cleartext verification data would stay public forever.
 
-This pattern is reusable for any “profile with private fields” system.
+**Goal:** allow a dApp to check **“is this user a verified student?”** without ever learning **“which university?”**.
+
+We achieve this via **Fully Homomorphic Encryption (FHE)**:
+
+* The **university registry** (off‑chain) assigns a numeric `uint16` code to each university.
+* The **admin** encrypts 1–3 allowed codes and stores them as an **encrypted whitelist** in the smart contract.
+* Each **student** encrypts their own university code in the browser and submits only ciphertext.
+* The contract compares encrypted values using fhEVM and exposes **only the final `ebool`** as public‑decryptable.
+
+The result is a clean “yes/no” verdict for benefits, without revealing the underlying institution.
 
 ---
 
-## Smart contract overview
+## 2. Eligibility Model (“how the benefit is decided”)
 
-Contract name: `EncryptedPlayerRegistry`
+The logic is intentionally simple and auditable:
 
-Key properties:
+* Each university is represented by a `uint16` code, defined off‑chain.
+* The admin configures **up to three allowed codes**:
 
-* Uses only official Zama FHE Solidity library:
+  * `uni1`, `uni2`, `uni3` (each may also be `0` to disable the slot).
+* A user qualifies as **student** if their encrypted code equals any of these three values.
 
-  * `import { FHE, euint8, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";`
-* Extends `SepoliaConfig` for the FHEVM network configuration.
-* Encrypted fields are always stored as `euint8` and **never decrypted on-chain**.
-* Access control over ciphertexts is handled via:
-
-  * `FHE.allowThis(ciphertext)`
-  * `FHE.allow(ciphertext, user)`
-  * `FHE.makePubliclyDecryptable(ciphertext)` for opt‑in public auditability.
-
-### Storage
+In Solidity (conceptually, ignoring encryption wrappers):
 
 ```solidity
-struct Player {
-    bool exists;   // registration flag
-    string name;   // public display name
-    euint8 age;    // encrypted age
-}
-
-mapping(address => Player) private _players;
-address public owner;
+eligible = (code == uni1) || (code == uni2) || (code == uni3);
 ```
 
-* `name` is stored in the clear.
-* `age` is an encrypted `euint8`.
+On‑chain this runs entirely on encrypted types:
 
-### Public / player functions
+* `euint16` for codes
+* `ebool` for comparison results and final eligibility flag
 
-* `registerEncrypted(string name, externalEuint8 ageExt, bytes proof)`
+The contract uses:
 
-  * Encrypt age in the browser using the Relayer SDK.
-  * Call this function with the encrypted handle and proof.
-  * Contract:
+* `FHE.eq(eCode, eUniX)` → encrypted equality checks
+* `FHE.or(...)` → homomorphic OR between encrypted booleans
 
-    * calls `FHE.fromExternal(ageExt, proof)` → `euint8` ciphertext;
-    * stores it in `_players[msg.sender].age`;
-    * uses `FHE.allowThis` and `FHE.allow(ciphertext, msg.sender)`.
+Only the resulting `eEligible` is made **publicly decryptable**. The user’s encrypted university code remains private and can only be decrypted by the user via **signed `userDecrypt`** in the Relayer SDK, if they want to introspect their own data.
 
-* `registerPlain(string name, uint8 agePlain)`
-
-  * Dev/demo helper.
-  * Converts plaintext `agePlain` into ciphertext using `FHE.asEuint8` on-chain.
-
-* `updateName(string newName)`
-
-  * Updates only the public `name` field.
-
-* `updateAgeEncrypted(externalEuint8 newAgeExt, bytes proof)`
-
-  * Updates only the encrypted age.
-
-* `isRegistered(address player) -> bool`
-
-  * Returns whether a player has a profile.
-
-* `getPlayer(address player) -> (bool exists, string name, bytes32 ageHandle)`
-
-  * Returns profile metadata and the encrypted age handle (`bytes32`).
-  * `ageHandle` can be fed to public decryption or user decryption off-chain.
-
-* `getMyAgeHandle() -> bytes32`
-
-  * Convenience method to fetch the `bytes32` handle for `msg.sender`’s age.
-
-* `makeMyAgePublic()`
-
-  * Calls `FHE.makePubliclyDecryptable(_players[msg.sender].age)`.
-  * Allows anyone to call `publicDecrypt` on the ciphertext.
-
-### Owner/admin functions
-
-* `owner` / `transferOwnership(address newOwner)`
-
-  * Standard ownership pattern.
-
-* `makePlayerAgePublic(address player)`
-
-  * For audits / demos, owner can force a player’s age to be publicly decryptable.
-
-* `clearPlayer(address player)`
-
-  * Logically clears a player profile.
-  * Sets `exists = false`, wipes `name`, and replaces age with `FHE.asEuint8(0)`.
-  * Avoids using `delete` on `euint8` (not supported).
+**There is no numeric “payout” or amount to compute.** The “win” in this project is toggling the eligibility flag to `true`, so downstream contracts or off‑chain services can gate benefits based on a single public boolean.
 
 ---
 
-## Frontend overview
+## 3. FHE Data Flow
 
-The frontend is a single `index.html` with:
-
-* A **three‑column layout**:
-
-  * Player onboarding (name + encrypted age).
-  * “My profile” section (view profile, update name/age, decrypt age).
-  * Owner console (mark ages public / clear profiles).
-* A **dark neon UI** designed to be visually distinct from other demos.
-* Uses **Relayer SDK 0.2.0** and **ethers v6** via ESM CDNs.
-
-Key flows:
-
-### 1. Connect wallet & Relayer
-
-* Uses `BrowserProvider(window.ethereum)` from ethers v6.
-* Automatically switches to Sepolia (chain id `0xaa36a7`).
-* Initializes the Relayer with:
-
-```ts
-await initSDK();
-relayer = await createInstance({
-  ...SepoliaConfig,
-  relayerUrl: "https://relayer.testnet.zama.cloud",
-  network: window.ethereum,
-  debug: true,
-});
-```
-
-### 2. Encrypted registration
-
-* User enters `name` + `age`.
-* Frontend calls:
-
-```ts
-const input = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
-input.add8(age);                      // age is uint8
-const { handles, inputProof } = await input.encrypt();
-
-await contract.registerEncrypted(name, handles[0], inputProof);
-```
-
-### 3. Decrypting age (userDecrypt)
-
-* Frontend calls `getMyAgeHandle()`.
-* Generates an ephemeral keypair with `generateKeypair()`.
-* Builds EIP‑712 data via `relayer.createEIP712(...)`.
-* Uses `signer.signTypedData(...)` (EIP‑712) and then:
-
-```ts
-const pairs = [{ handle, contractAddress: CONTRACT_ADDRESS }];
-const result = await relayer.userDecrypt(
-  pairs,
-  kp.privateKey,
-  kp.publicKey,
-  sig.replace("0x", ""),
-  [CONTRACT_ADDRESS],
-  user,
-  startTs,
-  daysValid,
-);
-```
-
-* Displays the decrypted age **only in the UI**, never sending it back on-chain.
-
----
-
-## Project layout
-
-A minimal layout (simplified):
+High‑level architecture:
 
 ```text
-.
+User Browser           Relayer SDK             Smart Contract
+─────────────         ────────────            ───────────────
+[1] enter code  ──▶  createEncryptedInput ─▶  FHE.fromExternal
+                    (add16(university))      (ingest euint16)
+
+[2] tx submit   ──▶  submitStudentStatus  ─▶  FHE.eq / FHE.or
+                                                │
+                                                ▼
+                                           eEligible (ebool)
+
+[3] publicDecrypt ◀─ relayer.publicDecrypt ◀─ FHE.makePubliclyDecryptable
+      (anyone)            (handle)                 (eEligible)
+```
+
+### 3.1 On the frontend
+
+1. The student types a numeric **university code**.
+2. The app calls `relayer.createEncryptedInput(contractAddress, userAddress)`.
+3. It encodes the code as `uint16` via `add16(code)` and calls `encrypt()`.
+4. The resulting handle and proof are sent to the contract via `submitStudentStatus(handle, proof)`.
+
+### 3.2 On the contract
+
+1. `FHE.fromExternal` transforms the external handle into an internal `euint16`.
+2. `FHE.allowThis` and `FHE.allow` grant the contract and the user access to that ciphertext.
+3. The encrypted code is compared against `eUni1`, `eUni2`, `eUni3` with `FHE.eq`.
+4. The OR of these booleans becomes `eEligible`.
+5. `FHE.makePubliclyDecryptable(eEligible)` marks the result as public.
+
+### 3.3 On the Relayer / clients
+
+* Anyone can call `publicDecrypt(handle)` on the eligibility handle and get back a clear `0/1`.
+* Only the user can call `userDecrypt` on their **university handle** (with EIP‑712 signing) to see their own code.
+
+This pattern follows the same philosophy as previous Zama builder winners: **the protocol only reveals the minimum detail needed for the use‑case**, keeping everything else encrypted.
+
+---
+
+## 4. User Interface & Usage Guide
+
+The dApp UI is a lightweight, single‑page application split into three main columns:
+
+1. **Connection panel** (left)
+2. **Student status check** (center)
+3. **Admin encrypted whitelist** (right)
+
+All labels, buttons, and messages are in **English**, while development comments and docs (like this README) may use bilingual notes.
+
+### 4.1 Connection panel
+
+Contains technical status and tools mostly for power users:
+
+* **Addresses**
+
+  * Contract address on Sepolia
+  * Owner address
+  * Relayer status (connected / not ready)
+* **“Connect” / “Disconnect” button**
+
+  * Uses MetaMask / injected provider
+  * Ensures the user is on Sepolia (`0xaa36a7`)
+* **“Reload state” button**
+
+  * Re-reads application state from the contract (policy + user decision)
+* **Event log textarea**
+
+  * Streams debug logs:
+
+    * encryption inputs
+    * tx hashes
+    * `publicDecrypt` results
+    * errors (e.g. “Policy not set”)
+
+This panel is helpful when debugging the Relayer flows or checking that the correct policy has been configured.
+
+### 4.2 Student status panel (center)
+
+This is the main end‑user experience.
+
+**Step 1 – Provide university code**
+
+* Input field: `University code (uint16 – encrypted)`
+* Button: **“Encrypt & submit”**
+
+  * Encrypts the code client‑side as `uint16`
+  * Sends a transaction to `submitStudentStatus` with the encrypted handle + proof
+* Status message:
+
+  * Shows `Student status submitted ✓` after the tx confirms
+
+**Step 2 – Eligibility result**
+
+* Status badge:
+
+  * `Not eligible as student` (default)
+  * `Eligible as student` (after successful decrypt)
+* Button: **“Refresh”**
+
+  * Calls a helper that:
+
+    * fetches the eligibility handle from the contract
+    * runs `relayer.publicDecrypt` on it
+    * updates the badge based on the boolean (0/1)
+
+Text below the badge reminds users that:
+
+> The result is a single boolean flag made publicly decryptable via the Relayer. Your university remains private.
+
+There is **no explicit “handles” panel** in the UI – advanced users can still see handles in the log, but the main UX is streamlined for a simple “type code → see yes/no”.
+
+### 4.3 Admin panel (right) – encrypted whitelist
+
+Visible to everyone but **effective only for the owner address** defined in the contract.
+
+Elements:
+
+* **Three numeric inputs**:
+
+  * `University #1` (required)
+  * `University #2` (optional)
+  * `University #3` (optional)
+* Small labels describe that these are `uint16` codes managed by an off‑chain registry.
+* Button: **“Encrypt & set policy”**
+
+  * Encrypts the three codes via `add16` calls
+  * Sends them to `setStudentPolicy` along with the encrypted proof
+  * On success, the UI shows `Policy updated ✓` and a small tag `policy: configured`.
+
+Once this is done, any student whose encrypted code matches `uni1`, `uni2` or `uni3` will receive `true` when their eligibility is decrypted.
+
+### 4.4 Typical flows
+
+#### Student flow
+
+1. Open the dApp in a browser with MetaMask.
+2. Click **Connect** and switch to Sepolia if needed.
+3. Ask the university / platform for your numeric **university code**.
+4. Enter the code and click **Encrypt & submit**.
+5. Wait for the transaction to confirm.
+6. Click **Refresh** to decrypt your eligibility flag.
+7. Use this public boolean as proof of student status in other dApps or off‑chain flows.
+
+#### Admin flow
+
+1. Connect with the **owner wallet**.
+2. In “Admin · encrypted whitelist”, fill in up to three university codes.
+3. Click **Encrypt & set policy** and wait until the tx confirms.
+4. Once the status reads `policy: configured`, the new whitelist is active.
+
+---
+
+## 5. Smart Contract Design
+
+The core contract is `StudentStatusBenefitFHE.sol`.
+
+### 5.1 Key storage
+
+* `eUni1`, `eUni2`, `eUni3` (`euint16`)
+
+  * Encrypted university whitelist
+* `policyInitialized` (`bool`)
+
+  * Guard to prevent submissions before policy is set
+* `apps[address]` → `StudentApplication`
+
+  * `eUniversityCode` (`euint16`) – encrypted user code
+  * `eEligible` (`ebool`) – encrypted eligibility flag
+  * `decided` (`bool`) – whether a result has been stored
+
+### 5.2 Core methods
+
+* `setStudentPolicy(externalEuint16 uni1, externalEuint16 uni2, externalEuint16 uni3, bytes proof)`
+
+  * Owner‑only
+  * Imports encrypted codes with `FHE.fromExternal`
+  * Applies `FHE.allowThis` to each
+  * Marks the policy as initialized
+
+* `submitStudentStatus(externalEuint16 encUniversityCode, bytes proof)`
+
+  * Open to any address
+  * Requires `policyInitialized == true`
+  * Ingests a single encrypted code
+  * Grants contract + user access (`FHE.allowThis`, `FHE.allow`)
+  * Computes encrypted comparisons and ORs them
+  * Stores `eUniversityCode` & `eEligible` in `apps[msg.sender]`
+  * Marks `eEligible` as publicly decryptable with `FHE.makePubliclyDecryptable`
+
+### 5.3 View helpers (handles only)
+
+Views never run FHE operations; they only expose opaque handles:
+
+* `getMyHandles()`
+
+  * Returns `(universityCodeHandle, eligibilityHandle, decided)` for `msg.sender`.
+* `getEligibilityHandleOf(address)`
+
+  * Publicly exposes someone’s eligibility handle + decided flag.
+* `getUniversityHandleOf(address)`
+
+  * Convenience helper to fetch someone’s encrypted university handle (still private without `userDecrypt`).
+
+### 5.4 Access control & privacy boundaries
+
+* **Ownership:** simple `owner` pattern with `onlyOwner` modifier.
+* **Ciphertext permissions:**
+
+  * `FHE.allowThis` → contract can keep using stored ciphertexts.
+  * `FHE.allow(eCode, msg.sender)` → user can decrypt their own university via signed `userDecrypt`.
+* **Public decryption:** only `eEligible` gets `FHE.makePubliclyDecryptable` so that anybody can call `publicDecrypt` on the handle.
+
+---
+
+## 6. Frontend & Relayer Integration
+
+The UI is implemented as a **single `index.html` file** with inline JavaScript.
+
+### 6.1 Tech stack
+
+* **Ethers v6** (ESM from CDN) – wallet and contract interaction.
+* **Zama Relayer SDK** – encryption, `publicDecrypt`, and signed `userDecrypt`.
+* **MetaMask / injected provider** – user wallets on Sepolia.
+* **Plain HTML + CSS** – no build step required; everything runs in the browser.
+
+### 6.2 Network & configuration
+
+* **Network:** Sepolia testnet (`chainId = 11155111`, hex `0xaa36a7`).
+
+* **Contract:** `StudentStatusBenefitFHE` deployed at
+
+  ```text
+  0x85548C785FEfE576A23E1cCCa468B393e383b06D
+  ```
+
+* **Relayer endpoints:**
+
+  * Default: `https://relayer.testnet.zama.org`
+  * Default gateway: `https://gateway.testnet.zama.org`
+  * In local setups, a reverse proxy on `https://localhost:3443` can be used to avoid CORS issues.
+
+---
+
+## 7. Running the Project Locally
+
+Even though the frontend is a single HTML file, it must be served over **HTTPS** (or via a special local proxy) so that the Relayer’s WebAssembly workers can run in a secure context.
+
+### 7.1 Prerequisites
+
+* Node.js (any recent LTS is fine)
+* MetaMask installed in your browser
+* Some Sepolia test ETH for gas
+
+### 7.2 Steps
+
+1. **Clone the repo**
+
+   ```bash
+   git clone https://github.com/your-handle/student-status-fhe.git
+   cd student-status-fhe
+   ```
+
+2. **Serve the frontend**
+
+   One simple option using `serve`:
+
+   ```bash
+   npm install -g serve
+   serve frontend -l 3033
+   ```
+
+   This assumes the file is located at `frontend/index.html`. Adjust the folder name if needed.
+
+3. **Open the app**
+
+   Visit `http://localhost:3033` (or `https://…` if configured) in a browser with MetaMask.
+
+4. **Switch network to Sepolia**
+
+   The app will prompt you to switch the network using `wallet_switchEthereumChain` if you are on a different chain.
+
+5. **Test the flow**
+
+   * As owner: configure three university codes and apply the policy.
+   * As student: enter a code that matches one of the whitelisted ones and submit.
+   * Use **Refresh** to decrypt and display your eligibility.
+
+> ⚠️ This is an experimental demo. Do **not** use it with real funds or production credentials.
+
+---
+
+## 8. Project Structure
+
+A minimal layout for this project looks like:
+
+```text
+student-status-fhe/
 ├── contracts/
-│   └── EncryptedPlayerRegistry.sol
+│   └── StudentStatusBenefitFHE.sol   # fhEVM smart contract
 ├── frontend/
-│   └── public/
-│       └── index.html   # the SPA described above
-├── deploy/
-│   └── universal-deploy.ts
-├── hardhat.config.ts
-├── package.json
-└── README.md
+│   └── index.html                    # Single-page UI + Relayer + ethers
+├── README.md
+└── package.json                      # Optional helper scripts for local hosting
 ```
+
+You are free to expand this structure (for example, by adding a React/Vite frontend or Hardhat tests), but the core idea is to keep a **small, auditable footprint** focused on the eligibility primitive.
 
 ---
 
-## Installation & setup
+## 9. Limitations & Future Work
 
-### 1. Clone & install dependencies
+This prototype focuses on a **single yes/no eligibility flag**. Potential extensions:
 
-```bash
-git clone &lt;this-repo-url&gt;
-cd &lt;this-repo-folder&gt;
-
-# Install backend deps (Hardhat, hardhat-deploy, etc.)
-npm install
-```
-
-If the frontend uses its own `package.json` inside `frontend/`, also run:
-
-```bash
-cd frontend
-npm install
-cd ..
-```
-
-### 2. Environment variables (Hardhat)
-
-In the project root, create a `.env` file (or update an existing one):
-
-```bash
-SEPOLIA_RPC_URL=https://&lt;your-sepolia-rpc&gt;
-PRIVATE_KEY=0x&lt;your_deployer_private_key&gt;
-
-# Optional for universal-deploy
-CONTRACT_NAME=EncryptedPlayerRegistry
-CONSTRUCTOR_ARGS='[]'
-```
-
-> **Note:** never commit real private keys to Git. Use environment variables or a secure secret manager.
-
-### 3. Compile & deploy the contract
-
-```bash
-npx hardhat clean
-npx hardhat compile
-npx hardhat deploy --network sepolia
-```
-
-If you use the provided `universal-deploy.ts` script, it will pick up `CONTRACT_NAME` and `CONSTRUCTOR_ARGS` automatically.
-
-Make sure the deployed address matches the one used by the frontend (`CONTRACT_ADDRESS` constant in `index.html`).
+* Support for **multiple benefit tiers** (e.g. undergraduate / graduate / alumni) using multiple encrypted flags.
+* Multichain deployment on other fhEVM‑enabled networks.
+* Integration with **SBTs / attestations** so other dApps can easily read the eligibility flag.
+* Optional expiry dates for policies (e.g. academic year‑based whitelists).
 
 ---
 
-## Running the frontend
+## 10. Built with Zama fhEVM
 
-Since the frontend is a static HTML SPA using WASM and `Cross-Origin-Opener-Policy`, you should serve it via a local HTTP server (not via `file://`).
+This project uses the following Zama components:
 
-From the project root:
+* **fhEVM Solidity library** – encrypted types (`euint16`, `ebool`) and operators.
+* **Relayer SDK** – encrypted input creation, proof management, and decryption helpers.
 
-```bash
-cd frontend/public
+Special thanks to the wider Zama community and previous builder‑track projects (GeoGuessr, PayProof, OBOL, Zolymarket, ReviewsMarket, FHEdback and others) for architectural inspiration and patterns around:
 
-# Simple option: use serve (no config needed)
-npx serve .
+* encrypted‑only state machines
+* public vs. private result separation
+* frontend Relayer integration flows
 
-# or, if you prefer http-server
-# npx http-server .
-```
-
-Then open the printed URL in your browser (e.g. [http://localhost:3000](http://localhost:3000) or [http://127.0.0.1:8080](http://127.0.0.1:8080)).
-
-Requirements:
-
-* Browser with EIP‑1193 wallet (MetaMask, Rabby…) connected to **Sepolia**.
-* Zama FHEVM RPC configured in your wallet / Hardhat.
+If you are exploring FHE applications, feel free to fork this repo and adapt the **student eligibility primitive** to your own use‑case.
 
 ---
 
-## How to use the dApp
+**License:** MIT (or your preferred OSS license).
 
-1. **Connect wallet**
-
-   * Click **“Connect wallet”** in the header.
-   * Approve network switch to Sepolia if prompted.
-
-2. **Register as a player**
-
-   * In **“Player onboarding”** panel:
-
-     * Enter a public display name.
-     * Enter your age (0–255).
-     * Click **“Encrypt & register”**.
-   * Wait for the transaction to confirm.
-
-3. **Inspect your profile**
-
-   * In **“My profile”** panel, click **“Load my profile”**.
-   * You will see:
-
-     * Your name, and
-     * Your encrypted age handle (`bytes32`).
-
-4. **Decrypt your age**
-
-   * Click **“Private decrypt via Relayer”**.
-   * Sign the EIP‑712 message in your wallet.
-   * The decrypted age will appear as a pill in the UI, visible only in your browser.
-
-5. **Owner tools (optional)**
-
-   * If connected as `owner`:
-
-     * Use **“Make age public”** for a target address to enable public decryption.
-     * Use **“Clear profile”** to logically clear a user profile.
-
----
-
-
-
----
-
-## License
-
-MIT — feel free to fork, adapt and extend for your own Zama FHEVM demos.
+**Made for the Zama Developer Program · Powered by Fully Homomorphic Encryption**

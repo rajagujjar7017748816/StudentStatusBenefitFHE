@@ -2,341 +2,1027 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ZAMA • FHEVM — Partner Tariff Gate</title>
+  <title>Student Status Check • Zama FHEVM</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="dark" />
+
+  <!-- Required for Relayer SDK (WASM/Workers) -->
   <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin" />
   <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp" />
+
   <style>
-    :root{ --bg:#0b0f1a; --bg2:#090e18; --ink:#eaf1ff; --muted:#b6c4e3; --card:#0f1728; --br:#1a2540; --glow:rgba(56,189,248,.18); --accent:#2f66ff; --accent-2:#2553e6; --ok:#7ef29a; --bad:#ff8b8b; }
-    *{box-sizing:border-box} html,body{height:100%}
-    body{ margin:0; color:var(--ink);
-      background: radial-gradient(60% 40% at 50% -10%, #0f1a33 0%, transparent 70%), linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%);
-      font:15px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial;}
-    .wrap{max-width:1180px; margin:30px auto; padding:0 18px; display:grid; gap:18px; grid-template-columns: 1.1fr .9fr}
-    .spacer{flex:1} .pill{padding:6px 10px; border:1px solid var(--br); border-radius:10px; background:linear-gradient(to bottom, rgba(255,255,255,.03), transparent 30%), linear-gradient(150deg, #182033, #060a16); color:#cfe0ff; font-weight:800; white-space:nowrap}
-    .title{font-size:22px; font-weight:900}
-    .card{border:1px solid var(--br); border-radius:16px; background:radial-gradient(circle at top center, var(--glow) 0, rgba(15,23,42,.96) 36%, #020617 70%); box-shadow:0 1px 0 rgba(15,23,42,.9), 0 28px 60px rgba(0,0,0,.8), 0 0 36px var(--glow);}    
-    .card .hd{padding:14px 16px; border-bottom:1px solid var(--br); display:flex; align-items:center; gap:10px}
-    .card .bd{padding:14px 16px;}
-    .grid{display:grid; gap:12px} .grid.cols-2{grid-template-columns:1fr 1fr}
-    label{font-size:12px; color:#9db1e8; text-transform:uppercase; letter-spacing:.06em; font-weight:800; display:block; margin-bottom:6px}
-    input{width:100%; padding:12px; border-radius:12px; border:1px solid var(--br); background:#0b1220; color:var(--ink); font-weight:800; outline:none}
-    .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:10px 14px; border-radius:12px; border:1px solid rgba(31,41,55,.9); color:var(--ink); font-weight:900; cursor:pointer; background:linear-gradient(to bottom, rgba(255,255,255,.06), transparent 32%), linear-gradient(145deg, #1f2933, #020617); box-shadow:0 0 0 1px rgba(15,23,42,.9), 0 14px 30px rgba(0,0,0,.7), 0 0 26px var(--glow);}    
-    .btn:hover{transform:translateY(-1px); box-shadow:0 0 0 1px rgba(15,23,42,1), 0 18px 40px rgba(0,0,0,.85), 0 0 30px rgba(56,189,248,.35)}
-    .btn[disabled]{opacity:.55; cursor:not-allowed} .btn.primary{background:linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%); box-shadow:0 14px 40px rgba(47,102,255,.28), inset 0 0 0 1px rgba(255,255,255,.05)}
-    .kv{display:grid; grid-template-columns:140px 1fr; gap:8px; align-items:center}
-    .mono{font-family:ui-monospace, Menlo, Consolas, 'Courier New', monospace} .muted{color:var(--muted)} .ok{color:var(--ok)} .bad{color:var(--bad)}
-    .sep{height:1px; background:var(--br); margin:8px 0} .footer{grid-column:1/-1; text-align:center; color:#9db1e8; opacity:.85; padding:8px}
-    .row-actions{display:flex; gap:10px; flex-wrap:wrap}
-    .result-box{padding:10px 12px; border:1px solid var(--br); border-radius:12px; background:linear-gradient(to bottom, rgba(255,255,255,.03), transparent 32%), linear-gradient(145deg, #132035, #020617);}    
-    .tag{display:inline-block; padding:2px 8px; border-radius:10px; border:1px solid var(--br); background:#0b1424; color:#cfe0ff; font-size:12px; font-weight:800}
-    .row-split{display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center} .small{font-size:12px}
+    :root {
+      --bg-page: #f2f4f0;
+      --panel: #f9fafb;
+      --border-soft: #d4d4d8;
+      --accent: #059669;
+      --accent-dark: #047857;
+      --accent-soft: #dcfce7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --shadow-soft: 0 16px 40px rgba(15, 23, 42, 0.12);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, sans-serif;
+      color: var(--text-main);
+    }
+
+    body {
+      background:
+        radial-gradient(circle at top left, #bbf7d0 0, transparent 55%),
+        radial-gradient(circle at bottom right, #bfdbfe 0, transparent 55%),
+        var(--bg-page);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app-grid {
+      width: 100%;
+      max-width: 1180px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+    }
+
+    /* TOP STRIP */
+    .topbar {
+      background: var(--panel);
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    .logo-pill {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: conic-gradient(from 160deg,#22c55e,#10b981,#22c55e);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#ecfdf5;
+      font-weight:800;
+      font-size:14px;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .title-main {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .title-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .topbar-right {
+      margin-left: auto;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 4px 10px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      font-size: 12px;
+      color: var(--text-muted);
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+    .mono {
+      font-family: ui-monospace, Menlo, Consolas, "SF Mono";
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content:center;
+      gap: 6px;
+      cursor: pointer;
+      background: #ffffff;
+      color: var(--accent-dark);
+      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg,var(--accent),var(--accent-dark));
+      color: #ecfdf5;
+      border-color: transparent;
+      box-shadow: 0 12px 30px rgba(4, 120, 87, 0.42);
+    }
+    .btn.small {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+    }
+    .btn[disabled] {
+      opacity: .6;
+      cursor:not-allowed;
+      box-shadow:none;
+      transform:none;
+    }
+
+    /* MAIN GRID: three columns */
+    .main-grid {
+      display:grid;
+      grid-template-columns: minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1.1fr);
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: var(--radius-lg);
+      border: 1px solid #e5e7eb;
+      box-shadow: var(--shadow-soft);
+      padding: 12px 14px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .panel-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:8px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .panel-sub {
+      font-size:12px;
+      color:var(--text-muted);
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius:999px;
+      border:1px solid #e5e7eb;
+      background:#f9fafb;
+      color:var(--text-muted);
+      white-space:nowrap;
+    }
+    .tag.ok {
+      background: var(--accent-soft);
+      border-color: #4ade80;
+      color: #166534;
+    }
+    .tag.err {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    .section-label {
+      text-transform:uppercase;
+      letter-spacing:.14em;
+      font-size:11px;
+      color:#9ca3af;
+    }
+
+    .field-group {
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .field-label {
+      font-size:13px;
+      font-weight:600;
+      color:#374151;
+    }
+    .field-label span.badge {
+      margin-left:6px;
+      font-size:11px;
+      padding:2px 6px;
+      border-radius:999px;
+      background:#ecfdf5;
+      color:#166534;
+    }
+
+    .input-shell {
+      border-radius: var(--radius-md);
+      border: 1px solid #d4d4d8;
+      background: #f9fafb;
+      padding: 6px 10px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      border:none;
+      outline:none;
+      background:transparent;
+      width:100%;
+      padding:4px 0;
+      font-size:14px;
+      font-family:inherit;
+      color:var(--text-main);
+    }
+    input::placeholder { color:#9ca3af; }
+
+    .unit {
+      font-size:12px;
+      color:#9ca3af;
+      white-space:nowrap;
+    }
+
+    .muted {
+      font-size:12px;
+      color:var(--text-muted);
+    }
+
+    .row {
+      display:flex;
+      align-items:flex-end;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .divider {
+      height:1px;
+      background:linear-gradient(90deg,transparent,#e5e7eb,transparent);
+      margin:6px 0;
+    }
+
+    .status-pill {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:5px 10px;
+      border-radius:999px;
+      border:1px solid #e5e7eb;
+      background:#ffffff;
+      font-size:12px;
+      color:#374151;
+    }
+    .dot {
+      width:9px;
+      height:9px;
+      border-radius:999px;
+      background:#d4d4d8;
+    }
+    .dot.ok { background:#16a34a; }
+    .dot.no { background:#b91c1c; }
+    .dot.pending { background:#f59e0b; }
+
+    .log-box {
+      background:#0f172a;
+      border-radius:var(--radius-md);
+      padding:8px 10px;
+      color:#e5e7eb;
+      font-family:ui-monospace,Menlo,Consolas,"SF Mono";
+      font-size:11px;
+      white-space:pre-wrap;
+      max-height:190px;
+      overflow-y:auto;
+    }
+
+    .small-meta {
+      font-size:11px;
+      color:var(--text-muted);
+      display:flex;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:6px;
+    }
+
+    @media (max-width: 1024px) {
+      body { padding:10px; }
+      .main-grid {
+        grid-template-columns: minmax(0,1fr);
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <section class="card">
-      <div class="hd">
-        <div class="title">Partner Tariff Gate</div>
-        <span class="pill">ZAMA · FHEVM</span>
-        <span class="spacer"></span>
-        <span class="pill" id="net-pill">Network: —</span>
-        <button class="btn" id="btn-connect">Connect</button>
+  <div class="app-grid">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="logo-pill">S</div>
+      <div class="title-block">
+        <div class="title-main">Student Status Check</div>
+        <div class="title-sub">Activate benefits without revealing your university</div>
       </div>
-      <div class="bd grid">
-        <div class="card">
-          <div class="hd"><b>Eligibility · Encrypted user input</b></div>
-          <div class="bd grid">
-            <div class="result-box" id="decisionBox">Decision: <span class="tag">n/a</span></div>
+      <div class="topbar-right">
+        <div class="pill">
+          Network: <span id="networkLabel" class="mono">—</span>
+        </div>
+        <div class="pill">
+          Contract: <span id="contractShort" class="mono">—</span>
+        </div>
+        <button id="connectBtn" class="btn primary">Connect wallet</button>
+      </div>
+    </header>
 
-            <div class="grid cols-2">
-              <div><label>Plan ID</label><input id="planId" type="number" min="1" value="1" /></div>
-              <div></div>
-              <div><label>KYC level (u8)</label><input id="kyc" type="number" min="0" max="255" value="3" /></div>
-              <div><label>Tenure days (u16)</label><input id="tenure" type="number" min="0" max="65535" value="45" /></div>
-              <div><label>Trade volume (u32)</label><input id="volume" type="number" min="0" max="4294967295" value="1500" /></div>
-              <div style="display:flex;align-items:flex-end;justify-content:flex-end">
-                <button class="btn primary" id="btn-eval">Encrypt &amp; Evaluate</button>
-              </div>
-            </div>
-
-            <div>
-              <label>Handle</label>
-              <div class="row-split">
-                <input id="handleOut" class="mono small" readonly placeholder="—" />
-                <button class="btn" id="btn-copy">Copy</button>
-              </div>
-            </div>
-
-            <div class="row-actions">
-              <button class="btn" id="btn-make-public">Make my decision public</button>
-              <button class="btn" id="btn-public-decrypt">Decrypt (public)</button>
-              <button class="btn" id="btn-user-decrypt">Decrypt (signed)</button>
-            </div>
+    <!-- MAIN 3-COLUMN GRID -->
+    <div class="main-grid">
+      <!-- LEFT: connection & log -->
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Connection</div>
+            <div class="panel-sub">Wallet, owner and Relayer status.</div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="hd"><b>Admin · Set encrypted policy</b> <span class="pill" id="isOwnerPill" style="margin-left:8px">owner: —</span></div>
-          <div class="bd grid cols-2">
-            <div><label>Plan ID</label><input id="p-plan" type="number" min="1" value="1" /></div>
-            <div><label>minKycLevel (u8)</label><input id="p-kyc" type="number" min="0" max="255" value="2" /></div>
-            <div><label>minTenureDays (u16)</label><input id="p-tenure" type="number" min="0" max="65535" value="30" /></div>
-            <div><label>minTradeVolumeUsd (u32)</label><input id="p-volume" type="number" min="0" max="4294967295" value="1000" /></div>
-            <div><label>minPassRules (u8)</label><input id="p-pass" type="number" min="1" max="3" value="2" /></div>
-            <div style="display:flex;align-items:flex-end"><button class="btn" id="btn-set-policy">Set encrypted policy</button></div>
+        <div class="section-label">Addresses</div>
+        <div class="field-group" style="gap:4px;">
+          <div class="small-meta">
+            <span>Contract</span>
+            <span id="contractFull" class="mono"></span>
+          </div>
+          <div class="small-meta">
+            <span>Owner</span>
+            <span id="ownerLabel" class="mono">—</span>
+          </div>
+          <div class="small-meta">
+            <span>You</span>
+            <span id="accountLabel" class="mono">not connected</span>
+          </div>
+          <div class="small-meta">
+            <span>Relayer</span>
+            <span id="relayerLabel" class="mono">not ready</span>
           </div>
         </div>
-      </div>
-    </section>
 
-    <aside class="card">
-      <div class="hd"><b>Contract</b></div>
-      <div class="bd grid">
-        <div class="kv"><div class="muted">Address:</div><div class="mono" id="caddr">—</div></div>
-        <div class="kv"><div class="muted">Owner:</div><div class="mono" id="cowner">—</div></div>
-        <div class="kv"><div class="muted">Relayer:</div><div id="relayerState">not ready</div></div>
-        <div class="sep"></div>
-        <div class="kv"><div class="muted">Your account:</div><div class="mono" id="acc">—</div></div>
-        <div class="kv"><div class="muted">Eligibility handle:</div><div class="mono" id="lastHandle">—</div></div>
-      </div>
-    </aside>
+        <div class="divider"></div>
 
-    <div class="footer">ZAMA FHEVM · Partner Tariff Gate — Single-file demo (Sepolia)</div>
+        <div class="panel-header">
+          <div class="section-label">Log</div>
+          <button id="reloadBtn" class="btn small">Reload state</button>
+        </div>
+        <div id="log" class="log-box"></div>
+      </aside>
+
+      <!-- CENTER: user flow -->
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Check your student status</div>
+            <div class="panel-sub">
+              Your university ID is encrypted in the browser. The contract only sees ciphertexts.
+            </div>
+          </div>
+          <span id="policyStatusTag" class="tag">policy: unknown</span>
+        </div>
+
+        <div class="section-label">Step 1 · Provide university code</div>
+        <div class="row">
+          <div class="field-group" style="flex:1;">
+            <div class="field-label">
+              University code
+              <span class="badge">uint16 · encrypted</span>
+            </div>
+            <div class="input-shell">
+              <input id="uniCodeInput" type="number" min="0" max="65535" placeholder="e.g. 1203" />
+              <span class="unit">ID</span>
+            </div>
+            <div class="muted">
+              Codes are defined off-chain by the authority. The contract cannot infer the university name.
+            </div>
+          </div>
+          <button id="submitBtn" class="btn" style="min-width:150px;">Encrypt &amp; submit</button>
+        </div>
+        <div id="submitStatus" class="muted"></div>
+
+        <div class="divider"></div>
+
+        <div class="section-label">Step 2 · Eligibility result</div>
+        <div class="row" style="align-items:center;">
+          <div id="eligibilityBadge" class="status-pill">
+            <span id="eligibilityDot" class="dot"></span>
+            <span id="eligibilityText">No decision yet</span>
+          </div>
+          <button id="refreshBtn" class="btn small">Refresh</button>
+        </div>
+        <div class="muted">
+          The result is a single boolean flag (<code>isStudent</code>) made publicly decryptable via the Relayer.
+          Your university remains private.
+        </div>
+      </section>
+
+      <!-- RIGHT: admin panel -->
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Admin · encrypted whitelist</div>
+            <div class="panel-sub">Owner-only: configure which university codes qualify.</div>
+          </div>
+        </div>
+
+        <div class="section-label">Policy</div>
+        <div class="field-group">
+          <div class="muted">
+            Up to three university IDs can be whitelisted. All values are encrypted on-chain
+            and cannot be inspected in clear.
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">University #1</div>
+          <div class="input-shell">
+            <input id="policyUni1" type="number" min="0" max="65535" placeholder="required" />
+            <span class="unit">ID</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">University #2</div>
+          <div class="input-shell">
+            <input id="policyUni2" type="number" min="0" max="65535" placeholder="optional" />
+            <span class="unit">ID</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">University #3</div>
+          <div class="input-shell">
+            <input id="policyUni3" type="number" min="0" max="65535" placeholder="optional" />
+            <span class="unit">ID</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="setPolicyBtn" class="btn small" style="flex:1;justify-content:center;">
+            Encrypt &amp; set policy
+          </button>
+        </div>
+        <div id="policyStatus" class="muted"></div>
+
+        <div class="divider"></div>
+
+        <div class="small-meta">
+          <span>Contract: <span class="mono">0x85548C785FEfE576A23E1cCCa468B393e383b06D</span></span>
+          <span>Built on Zama FHEVM</span>
+        </div>
+      </aside>
+    </div>
   </div>
 
+  <!-- Ethers v6 + Relayer logic -->
   <script type="module">
-    // ===== Net & endpoints =====
-    const CONTRACT_ADDRESS = '0x7F658EDaddFC0dfb8a68021dD8855d1B34a36CC3';
-    const CHAIN_ID_HEX = '0xaa36a7';
+    import {
+      BrowserProvider,
+      Contract
+    } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/dist/ethers.min.js";
 
-    // Try to use local reverse-proxy if available, else direct Zama endpoints
-    const ORIGIN = window.location.origin;
-    const HAS_LOCAL_PROXY = ORIGIN.includes('localhost:3443') || ORIGIN.includes('127.0.0.1:3443');
-    const RELAYER_URL = HAS_LOCAL_PROXY ? `${ORIGIN}/relayer` : 'https://relayer.testnet.zama.org';
-    const GATEWAY_URL = HAS_LOCAL_PROXY ? `${ORIGIN}/gateway` : 'https://gateway.testnet.zama.org';
+    const CONTRACT_ADDRESS = "0x4FFE752b454DF3e13d944A3541cd0ff482fFB3aC";
+    const CHAIN_ID_HEX = "0xaa36a7"; // Sepolia
 
-    const $ = (q)=>document.querySelector(q);
-    const btnConnect=$('#btn-connect'), netPill=$('#net-pill'), isOwnerPill=$('#isOwnerPill');
-    const caddrEl=$('#caddr'), cownerEl=$('#cowner'), accEl=$('#acc'), relayerStateEl=$('#relayerState');
-    const planIdEl=$('#planId'), kycEl=$('#kyc'), tenureEl=$('#tenure'), volumeEl=$('#volume'), btnEval=$('#btn-eval');
-    const decisionBox=$('#decisionBox'), handleOut=$('#handleOut'), btnCopy=$('#btn-copy');
-    const btnMakePublic=$('#btn-make-public'), btnPublicDecrypt=$('#btn-public-decrypt'), btnUserDecrypt=$('#btn-user-decrypt');
-    const pPlanEl=$('#p-plan'), pKycEl=$('#p-kyc'), pTenureEl=$('#p-tenure'), pVolEl=$('#p-volume'), pPassEl=$('#p-pass'), btnSetPolicy=$('#btn-set-policy');
-    const lastHandleEl=$('#lastHandle');
+    const $ = (id) => document.getElementById(id);
 
-    const [{ BrowserProvider, Contract }, relayerSdk] = await Promise.all([
-      import('https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm'),
-      import('https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js')
-    ]);
-    const { initSDK, createInstance, SepoliaConfig, generateKeypair } = relayerSdk;
-    await initSDK();
+    const networkLabelEl   = $("networkLabel");
+    const contractShortEl  = $("contractShort");
+    const contractFullEl   = $("contractFull");
+    const connectBtn       = $("connectBtn");
+    const accountLabelEl   = $("accountLabel");
+    const ownerLabelEl     = $("ownerLabel");
+    const relayerLabelEl   = $("relayerLabel");
+    const logEl            = $("log");
+    const reloadBtn        = $("reloadBtn");
 
-    const IS_HTTPS = location.protocol === 'https:';
-    if(!IS_HTTPS){ relayerStateEl.innerHTML = '<span class="bad">not https (signed decrypt disabled)</span>'; btnUserDecrypt.disabled = true; }
+    const policyStatusTagEl= $("policyStatusTag");
 
+    const uniCodeInputEl   = $("uniCodeInput");
+    const submitBtn        = $("submitBtn");
+    const submitStatusEl   = $("submitStatus");
+
+    const eligibilityDotEl = $("eligibilityDot");
+    const eligibilityTextEl= $("eligibilityText");
+    const refreshBtn       = $("refreshBtn");
+
+    const policyUni1El     = $("policyUni1");
+    const policyUni2El     = $("policyUni2");
+    const policyUni3El     = $("policyUni3");
+    const setPolicyBtn     = $("setPolicyBtn");
+    const policyStatusEl   = $("policyStatus");
+
+    contractShortEl.textContent = shortAddress(CONTRACT_ADDRESS);
+    contractFullEl.textContent  = CONTRACT_ADDRESS;
+
+    function shortAddress(addr) {
+      if (!addr) return "—";
+      return addr.slice(0, 6) + "…" + addr.slice(-4);
+    }
+
+    function appendLog(...parts) {
+      const msg = parts
+        .map(x => typeof x === "string" ? x : JSON.stringify(x))
+        .join(" ");
+      logEl.textContent += msg + "\n";
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log("[LOG]", ...parts);
+    }
+
+    function setPolicyTag(initialized) {
+      if (initialized) {
+        policyStatusTagEl.textContent = "policy: configured";
+        policyStatusTagEl.classList.remove("err");
+        policyStatusTagEl.classList.add("ok");
+      } else {
+        policyStatusTagEl.textContent = "policy: not set";
+        policyStatusTagEl.classList.remove("ok");
+        policyStatusTagEl.classList.add("err");
+      }
+    }
+
+    function setEligibilityStatus(status, text) {
+      eligibilityDotEl.className = "dot";
+      if (status === "yes") eligibilityDotEl.classList.add("ok");
+      else if (status === "no") eligibilityDotEl.classList.add("no");
+      else if (status === "pending") eligibilityDotEl.classList.add("pending");
+      eligibilityTextEl.textContent = text;
+    }
+
+    // ABI for StudentStatusBenefitFHE
     const ABI = [
-      { inputs:[], stateMutability:'view', type:'function', name:'owner', outputs:[{type:'address'}] },
-      { inputs:[{name:'planId',type:'uint256'}], stateMutability:'view', type:'function', name:'hasPolicy', outputs:[{type:'bool'}] },
-      { inputs:[{name:'planId',type:'uint256'},{name:'kycLevelExt',type:'bytes32'},{name:'tenureDaysExt',type:'bytes32'},{name:'volumeUsdExt',type:'bytes32'},{name:'proof',type:'bytes'}], name:'evaluateEligibilityEncrypted', outputs:[{type:'bytes32'}], stateMutability:'nonpayable', type:'function' },
-      { inputs:[{name:'planId',type:'uint256'},{name:'minKycLevelExt',type:'bytes32'},{name:'minTenureDaysExt',type:'bytes32'},{name:'minTradeVolumeUsdExt',type:'bytes32'},{name:'minPassRulesExt',type:'bytes32'},{name:'proof',type:'bytes'}], name:'setPolicyEncrypted', outputs:[], stateMutability:'nonpayable', type:'function' },
-      { inputs:[{name:'planId',type:'uint256'}], name:'getMyEligibilityHandle', outputs:[{type:'bytes32'}], stateMutability:'view', type:'function' },
-      { inputs:[{name:'planId',type:'uint256'}], name:'makeMyEligibilityPublic', outputs:[], stateMutability:'nonpayable', type:'function' }
+      {
+        type: "function",
+        name: "owner",
+        stateMutability: "view",
+        inputs: [],
+        outputs: [{ type: "address" }]
+      },
+      {
+        type: "function",
+        name: "transferOwnership",
+        stateMutability: "nonpayable",
+        inputs: [{ type: "address", name: "newOwner" }],
+        outputs: []
+      },
+      {
+        type: "function",
+        name: "policyInitialized",
+        stateMutability: "view",
+        inputs: [],
+        outputs: [{ type: "bool" }]
+      },
+      {
+        type: "function",
+        name: "setStudentPolicy",
+        stateMutability: "nonpayable",
+        inputs: [
+          { type: "bytes32", name: "_uni1" },
+          { type: "bytes32", name: "_uni2" },
+          { type: "bytes32", name: "_uni3" },
+          { type: "bytes",   name: "proof" }
+        ],
+        outputs: []
+      },
+      {
+        type: "function",
+        name: "submitStudentStatus",
+        stateMutability: "nonpayable",
+        inputs: [
+          { type: "bytes32", name: "encUniversityCode" },
+          { type: "bytes",   name: "proof" }
+        ],
+        outputs: []
+      },
+      {
+        type: "function",
+        name: "getEligibilityHandleOf",
+        stateMutability: "view",
+        inputs: [{ type: "address", name: "who" }],
+        outputs: [
+          { type: "bytes32" },
+          { type: "bool" }
+        ]
+      }
     ];
 
-    let provider=null, signer=null, contract=null, relayer=null;
-    let currentAccount=null, ownerAddr=null;
-
-    const tag=(t,ok)=>`<span class="tag ${ok?'ok':'bad'}">${t}</span>`;
-    const setDecision=(txt,ok=null)=>{
-      if(ok===true) decisionBox.innerHTML=`Decision: ${tag('ELIGIBLE',true)} <span class="muted small">(${txt})</span>`;
-      else if(ok===false) decisionBox.innerHTML=`Decision: ${tag('NOT ELIGIBLE',false)} <span class="muted small">(${txt})</span>`;
-      else decisionBox.innerHTML='Decision: <span class="tag">n/a</span>';
+    const state = {
+      provider: null,
+      signer: null,
+      contract: null,
+      fhe: null,
+      sdk: null,
+      account: null,
+      owner: null
     };
-    const short=(a)=>a?a.slice(0,6)+'…'+a.slice(-4):'—';
 
-    async function ensureSepolia(){
-      const id = await window.ethereum.request({ method:'eth_chainId' });
-      netPill.textContent = 'Network: ' + (id||'—');
-      if(id?.toLowerCase()!==CHAIN_ID_HEX){
-        try{ await window.ethereum.request({ method:'wallet_switchEthereumChain', params:[{ chainId: CHAIN_ID_HEX }] }); }catch(e){}
+    function normalizeChainId(id) {
+      if (!id) return "";
+      const s = String(id);
+      if (/^\d+$/.test(s)) {
+        return "0x" + BigInt(s).toString(16);
       }
-      const now = await window.ethereum.request({ method:'eth_chainId' });
-      netPill.textContent = 'Network: ' + (now||'—');
+      return s.toLowerCase();
     }
 
-    async function connect(){
-      if(!window.ethereum?.request){ alert('Install MetaMask'); return; }
-      await window.ethereum.request({ method:'eth_requestAccounts' });
-      await ensureSepolia();
-
-      provider = new BrowserProvider(window.ethereum);
-      signer = await provider.getSigner();
-      currentAccount = await signer.getAddress();
-      accEl.textContent = short(currentAccount);
-
-      contract = new Contract(CONTRACT_ADDRESS, ABI, signer);
-      caddrEl.textContent = CONTRACT_ADDRESS;
-
-      try{ ownerAddr = await contract.owner(); cownerEl.textContent = short(ownerAddr); }
-      catch{ ownerAddr = null; cownerEl.textContent = '—'; }
-      isOwnerPill.textContent = 'owner: ' + (ownerAddr && currentAccount && ownerAddr.toLowerCase()===currentAccount.toLowerCase() ? 'yes' : 'no');
-
-      relayer = await createInstance({ ...SepoliaConfig, relayerUrl: RELAYER_URL, gatewayUrl: GATEWAY_URL, network: window.ethereum, debug: true });
-      relayerStateEl.textContent = 'ready' + (IS_HTTPS ? '' : ' (limited)') + (HAS_LOCAL_PROXY ? ' (proxy)' : '');
-      btnConnect.textContent = 'Disconnect';
-    }
-
-    function disconnect(){
-      provider=signer=contract=relayer=null; currentAccount=null;
-      accEl.textContent='—'; btnConnect.textContent='Connect'; relayerStateEl.textContent='not ready';
-      setDecision(''); lastHandleEl.textContent='—'; handleOut.value='';
-    }
-
-    btnConnect.addEventListener('click', async()=>{ if(signer) disconnect(); else await connect(); });
-    btnCopy.addEventListener('click', async()=>{ if(!handleOut.value) return; await navigator.clipboard.writeText(handleOut.value); btnCopy.textContent='Copied'; setTimeout(()=>btnCopy.textContent='Copy',900); });
-
-    // ===== Helpers for decrypt =====
-    function normalizePublicDecryptResult(out, handleHex){
-      if(Array.isArray(out)){
-        const first = out[0];
-        return typeof first === 'string' ? first : (first?.value ?? null);
+    async function ensureSepolia() {
+      if (!window.ethereum?.request) return false;
+      const cur = normalizeChainId(await window.ethereum.request({ method: "eth_chainId" }).catch(() => null));
+      networkLabelEl.textContent = cur || "unknown";
+      if (cur === CHAIN_ID_HEX) return true;
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: CHAIN_ID_HEX }]
+        });
+      } catch (e) {
+        if (e && e.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: CHAIN_ID_HEX,
+              chainName: "Sepolia",
+              nativeCurrency: { name: "Sepolia ETH", symbol: "SEP", decimals: 18 },
+              rpcUrls: ["https://rpc.sepolia.org"],
+              blockExplorerUrls: ["https://sepolia.etherscan.io"]
+            }]
+          });
+        } else {
+          throw e;
+        }
       }
-      if(out && typeof out==='object'){
-        const k = handleHex?.toLowerCase?.();
-        const v = out[handleHex] ?? out[k];
-        return (typeof v==='object' && v!==null && 'value' in v) ? v.value : v;
+      const after = normalizeChainId(await window.ethereum.request({ method: "eth_chainId" }));
+      networkLabelEl.textContent = after || "unknown";
+      return after === CHAIN_ID_HEX;
+    }
+
+    async function loadRelayerSdk() {
+      const urls = [
+        "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js",
+        "https://cdn.jsdelivr.net/npm/@zama-fhe/relayer-sdk@0.3.0/dist/relayer-sdk-js.js",
+        "https://unpkg.com/@zama-fhe/relayer-sdk@0.3.0/dist/relayer-sdk-js.js"
+      ];
+      let lastErr = null;
+      for (const url of urls) {
+        try {
+          appendLog("Loading Relayer SDK from", url);
+          const mod = await import(url);
+          appendLog("Relayer SDK loaded");
+          return mod;
+        } catch (e) {
+          console.warn("SDK load failed:", url, e);
+          lastErr = e;
+        }
+      }
+      throw lastErr || new Error("Relayer SDK failed to load");
+    }
+
+    // bytes32 handle -> 0x... string
+    function normalizeHandle(h) {
+      if (!h) return null;
+
+      if (typeof h === "string") {
+        if (h.startsWith("0x")) return h.toLowerCase();
+        return ("0x" + h.replace(/^0x/, "")).toLowerCase();
+      }
+
+      if (typeof h === "object" && h !== null) {
+        if (typeof h.hex === "string") return h.hex.toLowerCase();
+        if (typeof h.data === "string") return h.data.toLowerCase();
+      }
+
+      if (ArrayBuffer.isView(h)) {
+        const bytes = new Uint8Array(h.buffer, h.byteOffset || 0, h.byteLength);
+        let hex = "0x";
+        for (const b of bytes) {
+          hex += b.toString(16).padStart(2, "0");
+        }
+        return hex.toLowerCase();
+      }
+
+      return String(h).toLowerCase();
+    }
+
+    function boolFromAny(val) {
+      if (val === null || val === undefined) return null;
+      if (typeof val === "boolean") return val;
+      if (typeof val === "bigint") return val !== 0n;
+      if (typeof val === "number") return val !== 0;
+      if (typeof val === "string") {
+        const t = val.toLowerCase();
+        if (t === "true" || t === "1") return true;
+        if (t === "false" || t === "0") return false;
+        try {
+          return BigInt(val) !== 0n;
+        } catch {
+          return null;
+        }
+      }
+      if (Array.isArray(val) && val.length) return boolFromAny(val[0]);
+      if (typeof val === "object") {
+        const arr = Object.values(val);
+        if (arr.length) return boolFromAny(arr[0]);
       }
       return null;
     }
 
-    async function smartDecrypt(handleHex, mode='auto'){
-      if(!relayer || !contract) throw new Error('Connect wallet first');
-      const pair = { handle: String(handleHex), contractAddress: CONTRACT_ADDRESS };
+    async function publicDecryptBool(handleAny) {
+      if (!state.fhe) throw new Error("Relayer not ready");
 
-      // 1) public (pairs)
-      if(mode==='auto' || mode==='public'){
-        try{
-          const out = await relayer.publicDecrypt([pair]);
-          const v = normalizePublicDecryptResult(out, String(handleHex));
-          if(v!=null) return BigInt(v)===1n;
-        }catch(e){ if(mode==='public') throw e; }
+      const handleHex = normalizeHandle(handleAny);
+      if (!handleHex) throw new Error("Invalid handle");
 
-        // 2) public (handles only)
-        try{
-          const out2 = await relayer.publicDecrypt([String(handleHex)]);
-          const v2 = normalizePublicDecryptResult(out2, String(handleHex));
-          if(v2!=null) return BigInt(v2)===1n;
-        }catch(e){ if(mode==='public') throw e; }
+      appendLog("publicDecrypt handle:", handleHex);
+      const out = await state.fhe.publicDecrypt([handleHex]); // v0.9 API
+      appendLog("publicDecrypt raw:", out);
+
+      let val = null;
+
+      if (out && typeof out === "object") {
+        const map = out.clearValues || out.values || null;
+        if (map && typeof map === "object") {
+          val = map[handleHex] ??
+                map[handleHex.toLowerCase()] ??
+                map[handleHex.toUpperCase()];
+        }
+
+        if (val == null && typeof out.abiEncodedClearValues === "string") {
+          const hex = out.abiEncodedClearValues.replace(/^0x/, "");
+          if (hex.length >= 64) {
+            const word = "0x" + hex.slice(0, 64); // первый слот, один handle
+            try {
+              val = BigInt(word);
+            } catch {/* ignore */}
+          }
+        }
       }
 
-      // 3) signed userDecrypt
-      if(mode!=='public'){
-        if(!IS_HTTPS) throw new Error('Open over HTTPS to use signed decrypt');
-        const kp = await generateKeypair();
-        const startTs = Math.floor(Date.now()/1000).toString();
-        const daysValid = '7';
-        const eip = relayer.createEIP712(kp.publicKey, [CONTRACT_ADDRESS], startTs, daysValid);
-        const sig = await signer.signTypedData(eip.domain, { UserDecryptRequestVerification: eip.types.UserDecryptRequestVerification }, eip.message);
-        const out = await relayer.userDecrypt(
-          [pair],
-          kp.privateKey, kp.publicKey, sig.replace('0x',''),
-          [CONTRACT_ADDRESS], await signer.getAddress(), startTs, daysValid
-        );
-        const picked = out[String(handleHex)] ?? out[String(handleHex).toLowerCase()];
-        if(picked==null) throw new Error('userDecrypt returned empty');
-        return BigInt(picked)===1n;
-      }
-
-      throw new Error('Decrypt failed');
+      const b = boolFromAny(val);
+      if (b === null) throw new Error("publicDecrypt returned empty");
+      return b;
     }
 
-    // === Encrypt & Evaluate (NO auto-decrypt earlier; now we auto-try) ===
-    btnEval.addEventListener('click', async()=>{
-      try{
-        if(!signer || !contract || !relayer) throw new Error('Connect wallet first');
-        const planId = BigInt(planIdEl.value||'0');
-        const kyc = Number(kycEl.value||'0')|0;
-        const tenure = Number(tenureEl.value||'0')|0;
-        const volume = Number(volumeEl.value||'0')|0;
-        if(planId<=0n) throw new Error('Bad planId');
+    // ===== CONNECT / DISCONNECT =====
+    connectBtn.addEventListener("click", async () => {
+      if (state.signer) await disconnectWallet();
+      else await connectWallet();
+    });
 
-        setDecision('encrypting …');
-        const enc = relayer.createEncryptedInput(CONTRACT_ADDRESS, currentAccount);
-        enc.add8(kyc); enc.add16(tenure); enc.add32(volume);
-        const { handles, inputProof } = await enc.encrypt();
+    async function connectWallet() {
+      try {
+        if (!window.ethereum?.request) {
+          alert("Please install MetaMask or another EIP-1193 wallet.");
+          return;
+        }
+        await ensureSepolia();
 
-        const tx = await contract.evaluateEligibilityEncrypted(planId, handles[0], handles[1], handles[2], inputProof);
+        const provider = new BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        const signer = await provider.getSigner();
+        const account = await signer.getAddress();
+        const contract = new Contract(CONTRACT_ADDRESS, ABI, signer);
+
+        const sdk = await loadRelayerSdk();
+        if (sdk.initSDK) await sdk.initSDK();
+        const { createInstance, SepoliaConfig } = sdk;
+        const fheInstance = await createInstance(SepoliaConfig);
+
+        state.provider = provider;
+        state.signer = signer;
+        state.contract = contract;
+        state.sdk = sdk;
+        state.fhe = fheInstance;
+        state.account = account;
+
+        connectBtn.textContent = "Disconnect";
+        connectBtn.classList.remove("primary");
+        accountLabelEl.textContent = shortAddress(account);
+        relayerLabelEl.textContent = "ready (Sepolia)";
+
+        try {
+          state.owner = await contract.owner();
+          const isOwner = state.owner &&
+            account &&
+            state.owner.toLowerCase() === account.toLowerCase();
+          ownerLabelEl.textContent = shortAddress(state.owner) + (isOwner ? " (you)" : "");
+        } catch {
+          ownerLabelEl.textContent = "—";
+        }
+
+        try {
+          const init = await contract.policyInitialized();
+          setPolicyTag(init);
+        } catch {
+          setPolicyTag(false);
+        }
+
+        appendLog("Connected:", account);
+        await reloadState();
+      } catch (e) {
+        console.error(e);
+        appendLog("Connect failed:", e?.message || e);
+        alert(e?.message || "Failed to connect");
+      }
+    }
+
+    async function disconnectWallet() {
+      state.provider = null;
+      state.signer   = null;
+      state.contract = null;
+      state.sdk      = null;
+      state.fhe      = null;
+      state.account  = null;
+      state.owner    = null;
+
+      connectBtn.textContent = "Connect wallet";
+      connectBtn.classList.add("primary");
+      accountLabelEl.textContent = "not connected";
+      ownerLabelEl.textContent   = "—";
+      relayerLabelEl.textContent = "not ready";
+      setEligibilityStatus("pending","No decision yet");
+      policyStatusEl.textContent = "";
+      setPolicyTag(false);
+      appendLog("Disconnected");
+    }
+
+    // ===== RELOAD STATE =====
+    reloadBtn.addEventListener("click", reloadState);
+
+    async function reloadState() {
+      try {
+        if (!state.contract || !state.signer) return;
+        await refreshEligibility();
+        try {
+          const init = await state.contract.policyInitialized();
+          setPolicyTag(init);
+        } catch {}
+      } catch (e) {
+        console.error(e);
+        appendLog("reloadState error:", e?.message || e);
+      }
+    }
+
+    // ===== SUBMIT STUDENT STATUS =====
+    submitBtn.addEventListener("click", async () => {
+      try {
+        if (!state.contract || !state.fhe || !state.signer) {
+          throw new Error("Connect wallet first");
+        }
+        submitStatusEl.textContent = "";
+
+        const raw = uniCodeInputEl.value.trim();
+        const value = Number(raw);
+        if (!Number.isInteger(value) || value < 0 || value > 65535) {
+          throw new Error("University code must be an integer between 0 and 65535");
+        }
+
+        appendLog("Encrypting university code:", value);
+        const sender = await state.signer.getAddress();
+        const buf = state.fhe.createEncryptedInput(CONTRACT_ADDRESS, sender);
+        buf.add16(value);
+        const { handles, inputProof } = await buf.encrypt();
+        appendLog("Encrypted handle:", handles[0]);
+
+        const tx = await state.contract.submitStudentStatus(handles[0], inputProof);
+        submitStatusEl.textContent = "Tx sent: " + tx.hash.slice(0,10) + "…";
+        appendLog("submitStudentStatus tx:", tx.hash);
+
         await tx.wait();
+        submitStatusEl.textContent = "Student status submitted ✓";
+        appendLog("submitStudentStatus confirmed");
 
-        const h = await contract.getMyEligibilityHandle(planId);
-        handleOut.value = h; lastHandleEl.textContent = h;
-
-        // AUTO decrypt cascade right after evaluation
-        try{
-          const ok = await smartDecrypt(h, 'auto');
-          setDecision('auto decrypt', ok);
-        }catch(e){ setDecision('stored handle — use buttons to decrypt'); }
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); setDecision('error'); }
+        await reloadState();
+      } catch (e) {
+        console.error(e);
+        const msg = e?.reason || e?.shortMessage || e?.message || String(e);
+        submitStatusEl.textContent = msg;
+        appendLog("submitStudentStatus error:", msg);
+        alert(msg);
+      }
     });
 
-    // Make public (on-chain)
-    btnMakePublic.addEventListener('click', async()=>{
-      try{
-        if(!signer || !contract) throw new Error('Connect wallet first');
-        const planId = BigInt(planIdEl.value||'0');
-        const tx = await contract.makeMyEligibilityPublic(planId);
-        await tx.wait();
-        const h = await contract.getMyEligibilityHandle(planId);
-        handleOut.value = h; lastHandleEl.textContent = h;
-        setDecision('made public — now try Decrypt (public)');
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); }
-    });
+    // ===== REFRESH ELIGIBILITY =====
+    refreshBtn.addEventListener("click", refreshEligibility);
 
-    // === Replaced handlers: use smartDecrypt ===
-    btnPublicDecrypt.addEventListener('click', async()=>{
-      try{
-        const planId = BigInt(planIdEl.value||'0');
-        const h = handleOut.value || await contract.getMyEligibilityHandle(planId);
-        if(!h || String(h)==='0x'+'0'.repeat(64)) throw new Error('No decision handle. Evaluate first.');
-        const ok = await smartDecrypt(String(h), 'public');
-        setDecision('public decrypt', ok);
-      }catch(e){ console.error('public decrypt failed:', e); alert(e?.message||'Public decrypt failed'); setDecision('error'); }
-    });
+    async function refreshEligibility() {
+      try {
+        if (!state.contract || !state.fhe || !state.signer) {
+          throw new Error("Connect wallet first");
+        }
+        const me = state.account || (await state.signer.getAddress());
+        const [handleRaw, decided] = await state.contract.getEligibilityHandleOf(me);
+        const handleHex = normalizeHandle(handleRaw);
 
-    btnUserDecrypt.addEventListener('click', async()=>{
-      try{
-        const planId = BigInt(planIdEl.value||'0');
-        const h = handleOut.value || await contract.getMyEligibilityHandle(planId);
-        if(!h || String(h)==='0x'+'0'.repeat(64)) throw new Error('No decision handle');
-        const ok = await smartDecrypt(String(h), 'signed');
-        setDecision('signed decrypt', ok);
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); }
-    });
+        if (!decided || !handleHex || /^0x0{64}$/i.test(handleHex)) {
+          setEligibilityStatus("pending","No decision yet");
+          return;
+        }
 
-    // === Admin: set encrypted policy ===
-    btnSetPolicy.addEventListener('click', async()=>{
-      try{
-        if(!signer || !contract || !relayer) throw new Error('Connect wallet first');
-        if(!ownerAddr || ownerAddr.toLowerCase()!== (await signer.getAddress()).toLowerCase()) throw new Error('Owner only');
-        const planId = BigInt(pPlanEl.value||'0');
-        const a=Number(pKycEl.value||'0')|0, b=Number(pTenureEl.value||'0')|0, c=Number(pVolEl.value||'0')|0, d=Number(pPassEl.value||'0')|0;
-        if(planId<=0n) throw new Error('Bad planId');
+        appendLog("publicDecrypt eligibility raw:", handleRaw);
+        appendLog("publicDecrypt eligibility hex:", handleHex);
 
-        const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, await signer.getAddress());
-        buf.add8(a); buf.add16(b); buf.add32(c); buf.add8(d);
+        const isStudent = await publicDecryptBool(handleHex);
+        setEligibilityStatus(
+          isStudent ? "yes" : "no",
+          isStudent ? "Eligible: recognized as student" : "Not eligible as student"
+        );
+        appendLog("Eligibility decrypted:", isStudent);
+      } catch (e) {
+        console.error(e);
+        appendLog("refreshEligibility error:", e?.message || e);
+        alert(e?.message || "Failed to refresh eligibility");
+      }
+    }
+
+    // ===== ADMIN: SET POLICY =====
+    setPolicyBtn.addEventListener("click", async () => {
+      try {
+        if (!state.contract || !state.fhe || !state.signer) {
+          throw new Error("Connect wallet first");
+        }
+        policyStatusEl.textContent = "";
+
+        const me = state.account || (await state.signer.getAddress());
+        if (!state.owner) throw new Error("Owner not known; reconnect wallet");
+        if (state.owner.toLowerCase() !== me.toLowerCase()) {
+          throw new Error("Only contract owner can set policy");
+        }
+
+        const c1 = Number(policyUni1El.value || "0");
+        const c2 = Number(policyUni2El.value || "0");
+        const c3 = Number(policyUni3El.value || "0");
+        if (!Number.isInteger(c1) || c1 < 0 || c1 > 65535) {
+          throw new Error("University #1 must be an integer between 0 and 65535");
+        }
+        for (const c of [c2,c3]) {
+          if (!Number.isInteger(c) || c < 0 || c > 65535) {
+            throw new Error("Codes must be integers between 0 and 65535");
+          }
+        }
+
+        appendLog("Encrypting policy codes:", { c1,c2,c3 });
+        policyStatusEl.textContent = "Encrypting & sending…";
+
+        const buf = state.fhe.createEncryptedInput(CONTRACT_ADDRESS, me);
+        buf.add16(c1);
+        buf.add16(c2);
+        buf.add16(c3);
         const { handles, inputProof } = await buf.encrypt();
 
-        const tx = await contract.setPolicyEncrypted(planId, handles[0], handles[1], handles[2], handles[3], inputProof);
-        await tx.wait(); alert('Policy set ✓');
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); }
+        const tx = await state.contract.setStudentPolicy(
+          handles[0], handles[1], handles[2], inputProof
+        );
+        policyStatusEl.textContent = "Tx sent: " + tx.hash.slice(0,10) + "…";
+        appendLog("setStudentPolicy tx:", tx.hash);
+
+        await tx.wait();
+        policyStatusEl.textContent = "Policy updated ✓";
+        setPolicyTag(true);
+        appendLog("setStudentPolicy confirmed");
+      } catch (e) {
+        console.error(e);
+        const msg = e?.reason || e?.shortMessage || e?.message || String(e);
+        policyStatusEl.textContent = msg;
+        appendLog("setStudentPolicy error:", msg);
+        alert(msg);
+      }
     });
 
-    if(window.ethereum){
-      window.ethereum.on?.('accountsChanged', ()=>location.reload());
-      window.ethereum.on?.('chainChanged', ()=>location.reload());
-      try{ const a = await window.ethereum.request({ method:'eth_accounts' }); if(a && a.length) await connect(); }catch{}
+    // ===== AUTO CONNECT IF AUTHORIZED =====
+    if (window.ethereum) {
+      window.ethereum.on?.("accountsChanged", () => window.location.reload());
+      window.ethereum.on?.("chainChanged", () => window.location.reload());
+
+      (async () => {
+        try {
+          const accounts = await window.ethereum.request({ method: "eth_accounts" });
+          if (accounts && accounts.length) {
+            appendLog("Wallet already authorized, auto-connecting…");
+            await connectWallet();
+          }
+        } catch (e) {
+          console.warn("Auto connect failed:", e);
+        }
+      })();
     }
   </script>
 </body>
